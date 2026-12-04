@@ -50,21 +50,20 @@ Domain patterns: `skill:solving-financial-planning`.
 
 **Critical:** these hierarchies typically bear access rights, challenge the user on that front if you see a risk with an unbalanced hierarchy
 
-### B3 · Employee Dimension
+### B3 · Workforce Dimension
 
-**When:** the backbone of the workforce planning use case; typically created from the Employee Roster.
+**When:** the backbone of the workforce planning use case; its employees are created by loading the Employee Roster.
 
-**One dimension, two populations:** keep existing employees and future hires (TBH, for To Be Hired) in the **same** Employee dimension. Separate them with Boolean flags plus Employee and TBH subsets (`tool:create_sublist` — read `skill:using-list-subsets` first, subset membership changes are data-destructive).
+**One dimension, two populations:** keep existing employees and future hires (TBH, for To Be Hired) in the **same** Workforce dimension. Separate them with a derived Workforce Type and two subsets, `Workforce - TBH` and `Workforce - Existing Employee` (`tool:create_sublist` — read `skill:using-list-subsets` first). The TBH inputs stay on Workforce, never on the subset: a membership change deletes the data of a metric dimensioned by a subset.
 
-**Properties stay minimal** — the Employee dimension does not store employee data:
+**Properties stay minimal** — the Workforce dimension does not store employee data:
 
 | Property | Type | Notes |
 | --- | --- | --- |
-| `Employee ID` | Text | The unique identifier. Create the dimension with this. |
-| `Name` | Text | Pigment defaults `Name` to unique, but employee names are not unique — make it non-unique and identify items by `Employee ID`. |
-| `Is Employee` | Boolean | Flags the existing-employee population. |
-| `Is TBH` | Boolean | Flags the to-be-hired population. |
-| `Display Name` | Text | |
+| `Workforce ID` | Text | The default property, unique for every item: the Employee ID of an employee, TBH-n for a TBH (formula on an auto ID). |
+| `Employee ID` | Text | The HRIS key, unique, blank for TBH. Create the dimension with this, then make `Workforce ID` the default property. |
+| `Employee Name` | Text | Employee names are not unique: never let Pigment default a unique `Name`. |
+| `Workforce Type` / `Is TBH` | Dimension / Boolean | Derived from `Employee ID`: loaded from the roster = employee, created in the app = TBH. |
 
 Attributes such as department, salary and hire date belong on the Roster transaction list or in metrics, not here — see `skill:solving-workforce-planning`.
 

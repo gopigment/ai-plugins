@@ -40,28 +40,7 @@ Controls whether existing target-metric values are cleared before the copy:
 
 ## Creating the Configuration
 
-Call `tool:create_metric_copy_config` with:
-
-- `name` (required) and an optional `description`
-- `sourceMetricId` and `targetMetricId` (required UUIDs)
-- `clearValues`: `{ "mode": "none" | "all" | "scoped", "dimensionIds": [...] }`
-
-Use camelCase field names in examples and tool calls because they match the OpenAPI/tool contract. The Python schema also accepts snake_case field names, but the tool contract is camelCase.
-
-Example request shape:
-
-```json
-{
-    "name": "Refresh validated bookings",
-    "description": "Copy reviewed staging values into the connected bookings metric.",
-    "sourceMetricId": "00000000-0000-0000-0000-000000000000",
-    "targetMetricId": "11111111-1111-1111-1111-111111111111",
-    "clearValues": {
-        "mode": "scoped",
-        "dimensionIds": ["22222222-2222-2222-2222-222222222222"]
-    }
-}
-```
+Call `tool:create_metric_copy_config`, choosing the clear mode from the table above.
 
 The configuration is saved as a user-saved configuration for the application's default scenario. Selective mappings, scenario selection, parameters, snapshots, recovered applications, scheduling, triggering, deletion, and updates are not configurable through this tool.
 

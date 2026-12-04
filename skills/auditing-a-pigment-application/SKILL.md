@@ -112,7 +112,7 @@ Use `tool:search_metrics_and_lists` with `kind: ["Metric"]` to page through all 
 
 ## LOW -- Check Folder Organization
 
-Use `tool:search_metrics_and_lists` with `parent_folder_regex_search: ["^/$"]` or an empty-path filter to identify blocks in root / no folder. Check whether a standard folder structure exists (numbered prefixes like `0. Settings`, `1. Dimensions`). Mixed-purpose or flat layouts are a maintenance risk. For fixes, see `skill:naming-and-organizing-applications`.
+Use `tool:search_metrics_and_lists` with `parent_folder_regex_search: ["^/$"]` or an empty-path filter to identify blocks in root / no folder. Check whether a standard folder structure exists (numbered functional-area folders like `0. Admin (ADM)`, `2. Revenue (REV)`). Mixed-purpose or flat layouts are a maintenance risk. For fixes, see `skill:naming-and-organizing-applications`.
 
 ## LOW -- Evaluate Board Quality
 
