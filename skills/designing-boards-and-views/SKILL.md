@@ -227,9 +227,9 @@ This is not an exception for comparison dimensions. A dimension left out of `pag
 
 Filters are applied after creation with `tool:update_view_filters`. Send the full rule set in `filters.rules` (it replaces the existing one); each rule carries exactly one of:
 
-- **`byItems`** -- keep (`IsIn`) or exclude (`IsNotIn`) items of a pivoted dimension: `pivotFieldId`, `compareOperator`, `modalityIds`. One rule per pivot.
-- **`byValue`** -- filter by a value field's cell values: `pivotFieldId`, `valueFieldId`, `compareOperator`, `values`, plus `projections`.
-- **`byProperty`** -- filter a pivoted dimension by one of its list properties: `pivotFieldId`, `listPropertyPath`, `compareOperator`, `values`. `listPropertyPath` takes the property's **friendly name** (e.g. `"Name"`); technical names (`_name_XXXXXX`) are not resolved and fail with "property not found". Not supported when the View's underlying block is a List -- there, filter on the value field for that property with a `byValue` rule instead.
+- **`byItems`** -- keep (`IsIn`) or exclude (`IsNotIn`) items of a pivoted dimension. One rule per pivot.
+- **`byValue`** -- filter by a value field's cell values, with projections (see below).
+- **`byProperty`** -- filter a pivoted dimension by one of its list properties, referenced by the property's **friendly name** (e.g. `"Name"`); technical names (`_name_XXXXXX`) are not resolved and fail with "property not found". Not supported when the View's underlying block is a List -- there, filter on the value field for that property with a `byValue` rule instead.
 
 `compareOperator` takes the full tool enum name -- `Equal`, `GreaterThan`, `GreaterThanOrEqual` -- never a short form such as `Eq` or `Gt`. Each operator only works on some target types and expects its own number of `values` (`Between*` two, `IsBlank` none, `IsIn`/`IsNotIn` modality IDs on Dimension-typed targets only); the tool schema lists them per operator. Data can be sparse: for "is blank"/"has no value"/"is empty" on a `byValue` rule, use `compareOperator: IsBlank` (or `IsNotBlank` for the opposite) with an empty `values` array.
 

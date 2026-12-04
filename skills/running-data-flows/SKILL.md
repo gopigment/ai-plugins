@@ -15,11 +15,7 @@ You can only **run** existing Data Flows. You cannot create or edit a Data Flow,
 
 ## Step 1: Find the Data Flow
 
-Call `tool:list_data_flows` with the `applicationId` of the Application that owns the Data Flow. Get the ID from `tool:get_applications` if you do not have it. For each Data Flow it returns:
-
-- `dataFlowId`: the ID to pass to `tool:run_data_flow`.
-- `name` and `description` (the description can be null): use them to match the user's request.
-- `stepCount`: the number of steps. Zero means there is nothing to run.
+Call `tool:list_data_flows` for the Application that owns the Data Flow (get its ID from `tool:get_applications` if you do not have it). Use each Data Flow's name and description to match the user's request. A Data Flow with zero steps has nothing to run.
 
 Results are sorted by name. An empty list means the Application has no Data Flow: tell the user, and do not look for a workaround.
 
@@ -29,11 +25,11 @@ The tool fails with `DataFlowsReadForbidden` when the user cannot run or configu
 
 ## Step 2: Run it
 
-Call `tool:run_data_flow` with only the `dataFlowId`. There is no `applicationId` argument: the Application is derived from the Data Flow.
+Call `tool:run_data_flow` with the chosen Data Flow.
 
 - **It modifies data.** All the steps run in order and write to the Application. The user is always asked to approve before the call runs, even when other tools are auto-approved, so state in your message which Data Flow you are about to run and what it is for.
 - **It is not idempotent.** Each call starts a new execution. Never call it twice to "make sure": that runs the Data Flow twice. If a call is rejected by the user, do not re-issue it.
-- **It does not wait.** The call returns as soon as the execution is triggered, with a `dataFlowExecutionId`. A success only means the execution was **started**, not that it finished or that it succeeded.
+- **It does not wait.** The call returns as soon as the execution is triggered, with an execution ID. A success only means the execution was **started**, not that it finished or that it succeeded.
 
 ## Step 3: Report and verify
 

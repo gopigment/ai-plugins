@@ -15,13 +15,7 @@ Use `tool:calendar_get` to read the current configuration, `tool:calendar_create
 
 ## Creating a Calendar
 
-Use `tool:calendar_create` with these parameters:
-
-- `application_id` (required): the target application UUID
-- `start_date` (required): e.g. "2020-01-01"
-- `end_date` (required): e.g. "2026-12-31"
-- `selected_time_dimensions` (required): list of time dimensions, e.g. ["Month", "Quarter", "Year"]
-- `gregorian_config.fiscal_year_starting_month` (optional): 1-12, defaults to 1 (January)
+Use `tool:calendar_create` to create the calendar once its type is chosen (see "Choose Calendar Type" below).
 
 > The calendar does not split actuals from plan. Model that split with a Version Dimension carrying a `Switchover Month` property plus `Is_Actual` / `Is_Plan` metrics — see `skill:building-versions-and-planning-cycles`.
 

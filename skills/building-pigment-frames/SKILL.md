@@ -109,7 +109,7 @@ JSON array on `create_frame` / `update_frame`. **A binding is only a concept map
 | `type` | id field | SDK use |
 | --- | --- | --- |
 | `Metric` | `metric_id` | `subscribeToDataSource` via data source `values`; `editValue` via a data sink |
-| `List` | `list_id` | `subscribeToDataSource` via data source `labels` and `selectors`; `dynamicFilters`; `subscribeToItems`; `addItem`/`editItem` via a data sink |
+| `List` | `list_id` | `subscribeToDataSource` via data source `labels` and `selectors`; `dynamicFilters`; `subscribeToItems`; `addItem`/`editItem`/`deleteItem` via a data sink |
 | `ListProperty` | `list_id` + `list_property_technical_name` | `subscribeToDataSource` via data source `values` and `labels`; `editItem` (values map, not the sink itself) |
 | `ScenarioList` | none (at most one per Frame) | `subscribeToDataSource` via data source `labels` and `selectors`; `dynamicFilters`; `subscribeToItems`; `editValue` coordinates. See [Scenarios](#scenarios) |
 | `View` | `view_id` | legacy `subscribeToVizualization` only, migrate away from it for `subscribeToDataSource` |
@@ -141,7 +141,7 @@ Here are the extra constraints for a data source on Metrics:
 | `labels[i].binding` | Binding of type `List`, or of type `ListProperty` whose property targets a Dimension. Must abide by the Dimension rules below |
 | `selectors[i].binding` | Must abide by the same rules as `labels`. Filter applied before aggregation |
 
-_Aggregation._ A data source cannot choose its aggregation: the `aggregator` field no longer exists in `values` (do not send it). For Dimensions of the Metric that are not in `labels`, the values are combined with `Sum` when the Metric or Property is of type number or integer. Aggregation does not work on other types of Metric or Property (text, boolean, date, ...). If another method is needed (average, min, max, ...), fetch the rows and compute it in the Frame's JS.
+_Aggregation._ A data source cannot choose its aggregation: the `aggregator` field of `values` is ignored (do not send it). For Dimensions of the Metric that are not in `labels`, the values are combined with `Sum` when the Metric or Property is of type number or integer. Aggregation does not work on other types of Metric or Property (text, boolean, date, ...). If another method is needed (average, min, max, ...), fetch the rows and compute it in the Frame's JS.
 
 _Dimension rules._ Both `labels` and `selectors` must satisfy, against every Metric specified in `values`:
 
@@ -186,7 +186,7 @@ Each entry is `{ "name": <string>, "binding": <binding name> }`:
 
 | Field | Role |
 | --- | --- |
-| `name` | The name used to reference this sink from the code, passed as the first argument to `addItem` / `editItem` / `editValue` |
+| `name` | The name used to reference this sink from the code, passed as the first argument to `addItem` / `editItem` / `deleteItem` / `editValue` |
 | `binding` | Name of a binding declared in `bindings`, of type `List` or `Metric`, identifying what gets written to |
 
 ```json
@@ -214,7 +214,7 @@ A `ScenarioList` binding (`{ "name": "scenarios", "type": "ScenarioList" }`) sta
 - **`dynamicFilters`:** `{ binding: 'scenarios', selection: ['Base', 'Upside'] }`, Scenario names. **Unlike a List, an empty or missing selection does not mean "all":** for a List it keeps every Item, but for `scenarios` it returns data for the default Scenario only. To get data for all Scenarios, list every Scenario name explicitly in `selection` (get them with `subscribeToItems('scenarios', ...)`).
 - **`subscribeToItems('scenarios', ...)`:** returns the Scenario names (`partialResult` is always `false`). Use it to populate a Scenario picker.
 - **`editValue`:** add the binding to `coordinates` (`{ scenarios: 'Upside', countryList: 'France', ... }`) to write to a given Scenario. Omitted means the default Scenario. The `ScenarioList` key does not count as a Dimension of the Metric.
-- **Not supported:** `data_sinks` on a `ScenarioList` binding (sinks target `List` or `Metric` only), and `addItem`/`editItem` on Scenarios.
+- **Not supported:** `data_sinks` on a `ScenarioList` binding (sinks target `List` or `Metric` only), and `addItem`/`editItem`/`deleteItem` on Scenarios.
 
 ```json
 {
@@ -251,15 +251,15 @@ Three different identifier kinds show up in Frame JS. Mixing them up is the most
 | Concept | Identifier to use | Where it shows up |
 | --- | --- | --- |
 | Data source | `data_sources[i].name` | 1st arg of `subscribeToDataSource` |
-| Data sink | `data_sinks[i].name` | 1st arg of `addItem` / `editItem` / `editValue` |
+| Data sink | `data_sinks[i].name` | 1st arg of `addItem` / `editItem` / `deleteItem` / `editValue` |
 | List, Metric, ListProperty | Binding `name` (declared in `bindings`) | `values[i].binding` / `labels[i].binding` / `selectors[i].binding` inside a data source definition; `dynamicFilters[i].binding`; the JS object keys of the `values` map passed to `addItem`/`editItem` (one key per property being written); the JS object keys of the `coordinates` map passed to `editValue` (one key per Dimension); 1st arg of `subscribeToItems` (a List binding is read directly, no data source/sink needed) |
-| List Item (a.k.a. modality/row of a List) | Friendly Item name, as a plain string, used directly — no binding, no lookup | `item` (2nd arg of `editItem`); `dynamicFilters[i].selection` entries; the JS object values of the `coordinates` map passed to `editValue`; Item labels received back from `subscribeToItems`/`subscribeToDataSource` |
+| List Item (a.k.a. modality/row of a List) | Friendly Item name, as a plain string, used directly — no binding, no lookup | `item` (2nd arg of `editItem` / `deleteItem`); `dynamicFilters[i].selection` entries; the JS object values of the `coordinates` map passed to `editValue`; Item labels received back from `subscribeToItems`/`subscribeToDataSource` |
 
 ## PigmentSDK
 
-Methods: `subscribeToDataSource`, `subscribeToItems`, `addItem`, `editItem`, `editValue`. `subscribeToVizualization` still exists but is legacy and should never be used in new code and be removed from existing code.
+Methods: `subscribeToDataSource`, `subscribeToItems`, `addItem`, `editItem`, `deleteItem`, `editValue`. `subscribeToVizualization` still exists but is legacy and should never be used in new code and be removed from existing code.
 
-**Error shape, everywhere:** every `onError` callback (on all `subscribeTo*` methods) and every rejected Promise (`addItem`/`editItem`/`editValue`) receives a plain JavaScript `Error` object. Its `.message` is a human-readable string generated by the host — there is no `.code`, `.kind`, or other structured field to branch on. That message is localized to the end user's UI language.
+**Error shape, everywhere:** every `onError` callback (on all `subscribeTo*` methods) and every rejected Promise (`addItem`/`editItem`/`deleteItem`/`editValue`) receives a plain JavaScript `Error` object. Its `.message` is a human-readable string generated by the host — there is no `.code`, `.kind`, or other structured field to branch on. That message is localized to the end user's UI language.
 
 ### Data source subscription
 
@@ -353,11 +353,11 @@ The shape of the `d` object received on `onData` is:
 
 ### Writes
 
-`addItem`, `editItem`, and `editValue` all take a **data sink name** as their first argument — the `name` declared in `data_sinks` — never the underlying binding's name. The sink's `binding` resolves to the actual List or Metric being written to.
+`addItem`, `editItem`, `deleteItem`, and `editValue` all take a **data sink name** as their first argument — the `name` declared in `data_sinks` — never the underlying binding's name. The sink's `binding` resolves to the actual List or Metric being written to.
 
 #### Data shape
 
-All three return a Promise. There is nothing to destructure from either outcome:
+All four return a Promise. There is nothing to destructure from either outcome:
 
 - Success: the Promise resolves to an **empty object `{}`** — no created item, no id, no echoed values. The only way to observe the effect of a write is through a subsequent `onData` push on an active subscription covering that data, not through the resolved value.
 - Failure: the Promise rejects with a plain `Error` object, same shape as the `onError` callbacks described above — `.message` is a localized, human-readable string with no `.code`/`.kind` field to branch on.
@@ -372,11 +372,21 @@ await window.PigmentSDK.addItem('countrySink', { countryNameProp: 'France' });
 // Edit an existing Item in a List
 await window.PigmentSDK.editItem('countrySink', 'France', { countryCodeProperty: 'FR' });
 
+// Delete an existing Item from a List (same List sink; no ListProperty binding needed)
+await window.PigmentSDK.deleteItem('countrySink', 'France');
+
 // Edit a cell value in a Metric (Metric bound by the 'revSink' data sink)
 await window.PigmentSDK.editValue('revSink', { 'countryList': 'France', 'timeList': '2024' }, 42000);
 ```
 
 `addItem(sinkName, values)` / `editItem(sinkName, item, values)`: `item` is the current name of the Item (`editItem` only); `values` is a partial map of `ListProperty` **binding** names (declared in `bindings`) to new values — never the properties' friendly display names.
+
+`deleteItem(sinkName, item)`: `item` is the current name of the Item to delete, as a plain string. It is permanent and removes the Item from the List itself, so treat it as a destructive action. Unless the user explicitly asks otherwise, prefer a confirmation modal in the Frame's own DOM (naming the Item, with distinct "Delete" / "Cancel" buttons, not imitating a Pigment dialog) and a clearly labelled trigger, never on load, timer, hover or render. Disable the control while the Promise is pending and show the rejection's `.message` on failure.
+
+Constraints:
+- The sink's `binding` must be of type `List` (not `Metric`, not `ScenarioList`). No `ListProperty` binding is needed.
+- It fails (rejected Promise) if the Item does not exist, if the List cannot be retrieved, if the List is a security List, or if the deletion itself fails.
+- It does not return anything: remove the Item from the UI only once a subscription pushes the updated data.
 
 `editValue(sinkName, coordinates, value)`: `coordinates` maps each List binding name (dimension) to the selected item label; `value` is `boolean | number | string | null`. To write to a given Scenario, add the `ScenarioList` binding name to `coordinates` (see [Scenarios](#scenarios)).
 

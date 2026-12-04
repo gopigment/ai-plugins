@@ -130,7 +130,7 @@ Properties with low cardinality data are typically of type Dimensions as they ca
 
 ## Step 3: Create the dimension
 
-Always create the dimension in a folder. As per `skill:naming-and-organizing-applications`, there should be a "0. Dimension" folder, if not create it with `tool:create_folder`
+Always create the dimension in a folder. Load skill:naming-and-organizing-applications and follow it for the folder and the name.
 
 CRUD order:
 1. **Top-level parent dimensions** — no Dimension-type dependencies (e.g., `Division`, `Region`). Use `tool:create_list`.

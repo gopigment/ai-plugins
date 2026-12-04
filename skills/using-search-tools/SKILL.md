@@ -36,13 +36,13 @@ So: name everything you need up front, put it in as few calls as possible, and f
 | Find blocks by exact name, kind, folder, formula content, data type, or UUID                                 | `tool:search_metrics_and_lists`, `tool:search_folders`, `tool:search_tables`                                          | Low per call;                                        |
 | List all blocks (paged catalog) or apply combined structural filters                                         | `tool:search_metrics_and_lists`, `tool:search_folders`, `tool:search_tables` (empty request, increment `page_number`) | Low per call                                         |
 | Look up a block you already have the UUID for                                                                | `tool:search_metrics_and_lists`, `tool:search_folders`, `tool:search_tables`                                          | Low per call                                         |
-| Find blocks by concept/topic when you do not know the exact name                                             | `tool:semantic_search`                                                                             | Medium per call                                      |
+| Find blocks by meaning when you cannot assume how they are worded (synonyms, abbreviations, business terms)                                             | `tool:semantic_search`                                                                             | Medium per call                                      |
 | Trace multi-hop formula lineage (what feeds a metric, or what consumes it)                                   | `tool:get_data_dependency_tree`                                                                    | Low per call— recursive graph traversal; no AI       |
 | Full impact analysis before deleting/renaming a metric (all consumers: formulas, views, boards, automations) | `tool:get_metric_dependencies`                                                                     | Low per call— flat inventory lookup; no AI           |
 | Complex searches combining OR / AND across many blocks, or no relevant filter exists in the `search_*` tools | several `tool:search_metrics_and_lists`, `tool:search_folders`, or `tool:search_tables` calls, then combine the results | Medium–high — quite long to run, but a chain of searches is longer |
 
 
-**Rule of thumb**: Always prefer `tool:search_metrics_and_lists`, `tool:search_folders`, or `tool:search_tables` when you can express the query as a concrete filter. Fall back to `tool:semantic_search` when you only have a concept. When a condition needs OR / AND across blocks, issue the `search_*` calls that cover each part and combine the results.
+**Rule of thumb**: `tool:search_metrics_and_lists`, `tool:search_folders` and `tool:search_tables` match block names by regex. Use them when you can guess part of the name, with a broad case-insensitive pattern (e.g. `(?i).*arr.*`, `(?i).*opex.*`), or when you filter by kind, folder, formula content or UUID. `tool:semantic_search` looks at the same blocks with a fuzzy match. Use it when you know what you are looking for but cannot assume how the block is worded (e.g. headcount, which may be named "FTE", "Employees" or "Staff count"). When a condition needs OR / AND across blocks, issue the `search_*` calls that cover each part and combine the results.
 
 **Parallelization**: all search and dependency tool calls are independent and can be batched in a single turn. When you need multiple pieces of information (e.g. list dimensions + list metrics + check dependencies), issue them all at once instead of sequentially.
 
@@ -71,7 +71,7 @@ This is the common case once you know what you are looking for.
 
 
 
-### Find the right metric for a vague user request
+### Find the right metric for a business concept
 
 1. `tool:semantic_search` with topic phrases from the user's question + `kind: ["Metric"]`
 2. If no good match, broaden topics or try `tool:search_metrics_and_lists` with a name regex

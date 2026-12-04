@@ -40,7 +40,7 @@ Phases are ordered by dependency; respect the order in the spec and during execu
 
 - Choose a clear, sortable naming convention for the application, folders, lists, metrics, and tables.
 - Choose the application name with a sortable prefix, or confirm the target application already exists.
-- Include the standard folder hierarchy (`0. Settings`, `1. Dimensions`, etc.).
+- Include the standard folder hierarchy from `skill:naming-and-organizing-applications` (`0. Admin (ADM)` with its `01. Dimensions` subfolder, then one numbered folder per business process).
 
 #### Phase 3 — Dimensions and Hierarchies
 
