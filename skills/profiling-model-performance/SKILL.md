@@ -104,6 +104,7 @@ Executions:
    - Ready at: Xms, Executed at: Yms, Duration: Zms
    - Effective scope: {text}
    - Output scope: {text}
+   - Outcome: Timeout|Error|Unknown   ← only when the execution did not succeed
    - Impacted data Members were viewing: yes|no   ← only with includeAllExecutions=true
    - Contention while impacting data Members were viewing: {n}ms   ← optional
    - Depends on: uuid, ...   ← optional
@@ -118,6 +119,7 @@ The profile is a **high-level overview of the scope**: to keep it small on big c
 | Duration | Compute time | Duration |
 | Effective scope | Scope used | Effective scope |
 | Output scope | Scope passed downstream | Output scope |
+| Outcome | How the execution ended, see [Outcome](#outcome). Absent means it succeeded | Succeeded, timed out, failed |
 | Impacted data Members were viewing | Recomputed (directly or indirectly) data a Member was viewing at change time | Impacted viewed data |
 | Contention while impacting data Members were viewing | Tail of the wait that delayed what Members saw; the rest of the wait was deferrable | Contention while impacting viewed data |
 | Depends on | Upstream execution IDs | Dependencies |
@@ -180,6 +182,19 @@ Scope text is `no change`, `no scope, full computation`, or `dim:uuid (N modalit
 - **Wall time** ≈ max(Executed at + Duration) across executions.
 - Match `Depends on` UUIDs to upstream `Id:` lines; ancestors appear earlier in the list. A `Depends on` UUID with no matching `Id:` is an ancestor that was not covered (deferrable, or hidden by permissions), not a broken chain.
 
+### Outcome
+
+The `Outcome:` line only appears on executions that did not succeed, to keep the profile small: an execution without it succeeded. Check for it before anything else: it changes how the rest of the profile reads.
+
+| Outcome | Meaning | What to do |
+|---|---|---|
+| No `Outcome:` line | The execution succeeded | Read its Duration and scope as usual |
+| `Timeout` | The execution ran out of time before completing | It is the bottleneck: its Duration is how long it ran before being stopped, not how long it would need. Read its scope and formula first (`skill:writing-performant-formulas`) |
+| `Error` | The execution failed | Report it as a failure, not as a slow step. Its Duration says nothing about performance |
+| `Unknown` | The execution ended in a way that is not tracked yet | Do not report it as a failure, nor as a success. Mention it only if it matters to the question |
+
+After a `Timeout` or `Error`, the data of the execution's blocks, and of the blocks depending on them (`Depends on:`), may be missing or outdated. If executions depending on it appear in the profile, do not take them as proof that the data is up to date.
+
 ### Profile patterns
 
 | Pattern | Signature | Action |
@@ -187,10 +202,11 @@ Scope text is `no change`, `no scope, full computation`, or `dim:uuid (N modalit
 | Cascading scope loss | Scoped runs, then a first `no scope, full computation`, rest full or no change | Fix the scope-loss origin's formula |
 | No change, high Duration | `Output scope: no change` and Duration > 500 ms | Scope the formula earlier |
 | High contention | Executed at ≫ Ready at on many rows | Broad scope or too many parallel branches |
+| Timed-out execution | `Outcome: Timeout` | Treat it as the bottleneck; fix its scope or formula before tuning anything downstream |
 | Late execution impacting viewed data | `Impacted data Members were viewing: yes`, Executed at ≫ Ready at, and contention while impacting viewed data far below the contention | Explain the late pickup (a Member opened something depending on it mid-change); do not chase that block's formula |
 
 ## Report to the User
 
-On top of the findings structure in `skill:diagnosing-performance-issues`, include: execution count, what the profile covered (executions that impacted viewed data, or all of them), approximate wall time, a note that results are filtered by the caller's permissions, the chain with natural block names, X/Y per step, and the scope-loss origin, naming the dimension that lost its scope when checked with `tool:performance_profile_change_scope_details`. When a step impacted viewed data only for the tail of its wait, say why it appears late in the timeline rather than presenting it as a slow step.
+On top of the findings structure in `skill:diagnosing-performance-issues`, include: execution count, what the profile covered (executions that impacted viewed data, or all of them), approximate wall time, a note that results are filtered by the caller's permissions, the chain with natural block names, X/Y per step, and the scope-loss origin, naming the dimension that lost its scope when checked with `tool:performance_profile_change_scope_details`. When a step impacted viewed data only for the tail of its wait, say why it appears late in the timeline rather than presenting it as a slow step. Always name the steps that timed out or failed, and warn that the data of their blocks and of the blocks depending on them may be missing or outdated.
 
-**Vocabulary:** say ready at, executed at, duration, scope, dependency, impacted viewed data, contention while impacting viewed data. Never say executionId, timeScheduleMs, effectiveScope, effectiveScopedDimensionsCount, clauses, criteria, impactedViewedData, timeContentionWhileImpactingViewedDataMs.
+**Vocabulary:** say ready at, executed at, duration, scope, dependency, impacted viewed data, contention while impacting viewed data, succeeded, timed out, failed. Never say executionId, timeScheduleMs, effectiveScope, effectiveScopedDimensionsCount, clauses, criteria, impactedViewedData, timeContentionWhileImpactingViewedDataMs.
