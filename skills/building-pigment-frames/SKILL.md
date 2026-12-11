@@ -16,11 +16,12 @@ A **Frame** is a standalone, full-page custom visualisation rendered from author
 - Bespoke visual (canvas, inline SVG, custom DOM) that no native View mode (`Grid` / `Chart` / `KPI`) can produce. No CDN; inline all code.
 - Full page in left navigation (like Boards). No Frame widget; a Frame *is* the page.
 
-Frames support Scenarios through the `ScenarioList` binding, see [Scenarios](#scenarios). Only the new `data_sources` / `data_sinks` path supports them, never the legacy `subscribeToVizualization`.
+Frames support Scenarios through the `ScenarioList` binding, see [Scenarios](#scenarios). Only the new `dataSources` / `dataSinks` path supports them, never the legacy `subscribeToVizualization`.
 
 ## Tools and Workflow
 
 The Frame JS lives in a file on your filesystem. `tool:create_frame` and `tool:update_frame` take the `path` of that file, never the source itself.
+
 
 | Tool | Use |
 | --- | --- |
@@ -28,9 +29,9 @@ The Frame JS lives in a file on your filesystem. `tool:create_frame` and `tool:u
 | `tool:edit_file` | Change the JS file in place. Prefer it over rewriting the whole file. |
 | `tool:copy_file` | Copy a text file that the user gave you (a chat attachment or a stored document) to `/frames/<name>.js`. The server copies the file, so its content does not go into your context. |
 | `tool:create_frame` | Create once (name, `path`, bindings, data sources). Errors on name collision. |
-| `tool:update_frame` | Push the current file contents to an existing Frame; full replacement of `name`, `path`, `bindings`, `data_sources`. |
+| `tool:update_frame` | Push the current file contents to an existing Frame; full replacement of `name`, `path`, `bindings`, `dataSources`. |
 | `tool:update_frame_body` | Exact, case-sensitive find-and-replace edits on the body already saved in Pigment. Keeps name, bindings, data sources and data sinks. All-or-nothing: fails if the old text is missing, or matches more than once without the replace-all flag. Returns edit counts, not the new body. It does not read or change your file. |
-| `tool:search_frames` | Look frames up. Pass `id` or `name` for one frame, which returns its full definition (`bindings`, `data_sources` and `data_sinks` included, ready for update). Pass neither to list ids + names; add `show_details: true` to get every body too. Empty result means no match. |
+| `tool:search_frames` | Look frames up. Pass `id` or `name` for one frame, which returns its full definition (`bindings`, `dataSources` and `dataSinks` included, ready for update). Pass neither to list ids + names; add `showDetails: true` to get every body too. Empty result means no match. |
 
 0. Identify the data (Metrics & Lists) that you Frames need to read from and write to. The Frame reads Metrics and List Properties directly through **data sources** that shape the rows (`labels`), columns (`values`) and pre-aggregation filters (`selectors`) it needs. The Frame writes back to Lists and Metrics directly through **data sinks** that target a List Item or Metric cell (`item` / `coordinates`) with the new property or cell values (`values`) it needs. Ask the user to confirm the read & write access they want to grant the Frame.
 1. Before writing any code, ask the user if they have specific requirements regarding the design of the Frame: encourage them to share a color palette, screenshots, light / dark theme preferences. If the user gives their own design requirements, follow them. Otherwise, use a modern design with a light theme, clean typography, and a neutral color palette with a single accent color.
@@ -38,7 +39,7 @@ The Frame JS lives in a file on your filesystem. `tool:create_frame` and `tool:u
 3. `tool:write_file` the JS body to a file (e.g. `/frames/revenue-heatmap.js`; for a substantial Frame, write the skeleton first, see rule 7), then `tool:create_frame` once with that `path`. Never re-create (name collision). Use `tool:search_frames` with a `name` if unsure it exists. If the user gives you a file to start from, do not read it and write it again. `tool:copy_file` it to `/frames/<name>.js`, read only the parts you change, change them with `tool:edit_file`, then pass the path of the copy to `tool:create_frame` / `tool:update_frame`.
 4. For every later change, `tool:edit_file` the same file, then `tool:update_frame` with the same `path`. A Frame write reads the file at call time, so the file is the source of truth - keep editing it rather than rewriting it from scratch. Use `tool:update_frame_body` only for a small fix when you have no file for the Frame.
 5. Make sure to save the changes that you made in the database using `tool:update_frame_body` or `tool:update_frame`. All changes that you make locally (in your context or file you write to) must be saved in the database using these tools to make sure the user can render it.
-6. Always resend the complete `bindings`, `data_sources`, and `data_sinks` arrays when calling `tool:create_frame` / `tool:update_frame`; an omitted array drops every entry of that kind. Before `tool:update_frame`, read the current arrays with `tool:search_frames` by `id` or `name`, which returns all three; a bare listing returns none of them.
+6. Always resend the complete `bindings`, `dataSources`, and `dataSinks` arrays when calling `tool:create_frame` / `tool:update_frame`; an omitted array drops every entry of that kind. Before `tool:update_frame`, read the current arrays with `tool:search_frames` by `id` or `name`, which returns all three; a bare listing returns none of them.
 7. **Grow a large body in the file, not in tool arguments.** A Frame's JS body can be long enough that emitting it whole in one response risks hitting the model's max output size. For a substantial new Frame, `tool:write_file` a working skeleton (IIFE, `#app` setup, `__cleanup`, and clearly unique placeholder markers for the sections still to come — e.g. `// SECTION: subscribe`, `// SECTION: render`, `// SECTION: styles`), then fill each placeholder with `tool:edit_file`, one section at a time. Call `tool:create_frame` / `tool:update_frame` once the file is complete. Your earlier `tool:write_file` and `tool:edit_file` arguments may be removed from your context. Do not rely on remembering the file. To fill a section, use its marker line as old_string. To change text that is already filled, you may need to find it first. Use `tool:grep` with output_mode="content" and a short literal pattern, or `tool:read_file` with a small offset and limit. Prefer not to read the whole file if not needed to avoid filling up context. `tool:read_file` returns up to 500 lines by default, so prefer to set a small limit. A `tool:read_file` result is never evicted, so a big read stays in context.
 8. If a Frame write reports the file was not found, the file was never written or the path is wrong: check with `tool:ls`, then `tool:write_file` before retrying.
 9. Whenever the user reports a bug (blank page or anything that does not work expectedly), you can ask the user to record the logs using the dedicated buttons in the UI. You will be able to read the recorded logs.
@@ -85,7 +86,7 @@ Do not copy the Frame editor placeholder; it omits IIFE cleanup and uses templat
 
 Follow these rules in every Frame. Check the file against them before every `tool:create_frame` / `tool:update_frame`.
 
-**1. No business data in the code.** Every viewer can read the body. Read data only through `bindings` and `data_sources`. Never write figures, headcount, salaries, personal data, internal codes, customer or account names, team or region labels, or thresholds and targets into code, comments, or sample or fallback data. Read thresholds from a Metric binding. With no data, show an empty state. Literals in skill examples (`'France'`, `42000`) are illustration only.
+**1. No business data in the code.** Every viewer can read the body. Read data only through `bindings` and `dataSources`. Never write figures, headcount, salaries, personal data, internal codes, customer or account names, team or region labels, or thresholds and targets into code, comments, or sample or fallback data. Read thresholds from a Metric binding. With no data, show an empty state. Literals in skill examples (`'France'`, `42000`) are illustration only.
 Allowed: colours, sizes, date formats, currency symbols, units, static UI text.
 
 **2. Never address or mislead the viewer.** Never imitate Pigment dialogs (login, permission, consent), ask the viewer to copy, export, visit a URL or approve something, link outside the workspace, claim authority, misrepresent data, label a control differently from what it does, or hide or overlay controls.
@@ -104,23 +105,23 @@ Allowed: static `innerHTML`, timers with a function, `requestAnimationFrame`, `d
 
 ## Bindings
 
-JSON array on `create_frame` / `update_frame`. **A binding is only a concept mapping**: it maps a name used in the Frame's JS to a concept in the underlying Pigment model (a Metric, List, List Property, Scenario List, or legacy View). Tool input uses **snake_case** (`metric_id`, `list_id`, `list_property_technical_name`).
+JSON array on `create_frame` / `update_frame`. **A binding is only a concept mapping**: it maps a name used in the Frame's JS to a concept in the underlying Pigment model (a Metric, List, List Property, Scenario List, or legacy View).
 
 | `type` | id field | SDK use |
 | --- | --- | --- |
-| `Metric` | `metric_id` | `subscribeToDataSource` via data source `values`; `editValue` via a data sink |
-| `List` | `list_id` | `subscribeToDataSource` via data source `labels` and `selectors`; `dynamicFilters`; `subscribeToItems`; `addItem`/`editItem`/`deleteItem` via a data sink |
-| `ListProperty` | `list_id` + `list_property_technical_name` | `subscribeToDataSource` via data source `values` and `labels`; `editItem` (values map, not the sink itself) |
+| `Metric` | `metricId` | `subscribeToDataSource` via data source `values`; `editValue` via a data sink |
+| `List` | `listId` | `subscribeToDataSource` via data source `labels` and `selectors`; `dynamicFilters`; `subscribeToItems`; `addItem`/`editItem`/`deleteItem` via a data sink |
+| `ListProperty` | `listId` + `listPropertyFriendlyName` | `subscribeToDataSource` via data source `values` and `labels`; `editItem` (values map, not the sink itself) |
 | `ScenarioList` | none (at most one per Frame) | `subscribeToDataSource` via data source `labels` and `selectors`; `dynamicFilters`; `subscribeToItems`; `editValue` coordinates. See [Scenarios](#scenarios) |
-| `View` | `view_id` | legacy `subscribeToVizualization` only, migrate away from it for `subscribeToDataSource` |
+| `View` | `viewId` | legacy `subscribeToVizualization` only, migrate away from it for `subscribeToDataSource` |
 
 **Not supported:** `Variable` and `ListModality` bindings are not supported yet. Do not declare them; to filter on a List use a `List` binding with `selectors` and `dynamicFilters`. When touching an existing Frame that declares one, remove it.
 
-**Important:** the SDK can natively `subscribeToItems` on any `List` binding declared here directly — no `data_source` or `data_sink` needed just to list a List's Items.
+**Important:** the SDK can natively `subscribeToItems` on any `List` binding declared here directly — no `dataSources` or `dataSinks` entry needed just to list a List's Items.
 
 ## Data sources
 
-**Purpose: read data from the Pigment model.** A data source describes how a Frame can access data. They are declared as a JSON array called `data_sources` and passed to `create_frame` / `update_frame`, next to `bindings`. `data_sources` can only reference existing entities by referencing `bindings` declared above by their names.
+**Purpose: read data from the Pigment model.** A data source describes how a Frame can access data. They are declared as a JSON array called `dataSources` and passed to `create_frame` / `update_frame`, next to `bindings`. `dataSources` can only reference existing entities by referencing `bindings` declared above by their names.
 
 Where a binding just grants access to one entity, a data source shapes several of them into a dataset returned via `subscribeToDataSource`. The same binding can back several data sources.
 
@@ -161,11 +162,11 @@ The example below declares a data source on a single Metric declared as `revMetr
 ```json
 {
   "bindings": [
-    { "name": "revMetric", "type": "Metric", "metric_id": "<uuid>" },
-    { "name": "monthList", "type": "List", "list_id": "<uuid>" },
-    { "name": "countryList", "type": "List", "list_id": "<uuid>" }
+    { "name": "revMetric", "type": "Metric", "metricId": "<uuid>" },
+    { "name": "monthList", "type": "List", "listId": "<uuid>" },
+    { "name": "countryList", "type": "List", "listId": "<uuid>" }
   ],
-  "data_sources": [
+  "dataSources": [
     {
       "name": "revenueByTime",
       "values": [{ "binding": "revMetric" }],
@@ -178,7 +179,7 @@ The example below declares a data source on a single Metric declared as `revMetr
 
 ## Data sinks
 
-**Purpose: write data back to the Pigment model.** `data_sinks` is a field in the Frame manifest, alongside `bindings` and `data_sources`. It lists every Pigment block (List or Metric) the Frame needs to write to, and listing a binding there is what grants write access to it — nothing else does.
+**Purpose: write data back to the Pigment model.** `dataSinks` is a field in the Frame manifest, alongside `bindings` and `dataSources`. It lists every Pigment block (List or Metric) the Frame needs to write to, and listing a binding there is what grants write access to it — nothing else does.
 
 **Shared Blocks are writable.** A Frame can read and write a Block shared from another application via a Library (i.e. a Block that lives outside the Frame's own application but was included in a Library shared with it), exactly like any other Block. There is no write restriction specific to shared Blocks.
 
@@ -192,15 +193,15 @@ Each entry is `{ "name": <string>, "binding": <binding name> }`:
 ```json
 {
   "bindings": [
-    { "name": "countryList", "type": "List", "list_id": "<uuid>" }
+    { "name": "countryList", "type": "List", "listId": "<uuid>" }
   ],
-  "data_sinks": [
+  "dataSinks": [
     { "name": "countrySink", "binding": "countryList" }
   ]
 }
 ```
 
-With no writes needed, pass `data_sinks` as an empty array `[]`.
+With no writes needed, pass `dataSinks` as an empty array `[]`.
 
 A sink cannot target a `ScenarioList` binding.
 
@@ -214,16 +215,16 @@ A `ScenarioList` binding (`{ "name": "scenarios", "type": "ScenarioList" }`) sta
 - **`dynamicFilters`:** `{ binding: 'scenarios', selection: ['Base', 'Upside'] }`, Scenario names. **Unlike a List, an empty or missing selection does not mean "all":** for a List it keeps every Item, but for `scenarios` it returns data for the default Scenario only. To get data for all Scenarios, list every Scenario name explicitly in `selection` (get them with `subscribeToItems('scenarios', ...)`).
 - **`subscribeToItems('scenarios', ...)`:** returns the Scenario names (`partialResult` is always `false`). Use it to populate a Scenario picker.
 - **`editValue`:** add the binding to `coordinates` (`{ scenarios: 'Upside', countryList: 'France', ... }`) to write to a given Scenario. Omitted means the default Scenario. The `ScenarioList` key does not count as a Dimension of the Metric.
-- **Not supported:** `data_sinks` on a `ScenarioList` binding (sinks target `List` or `Metric` only), and `addItem`/`editItem`/`deleteItem` on Scenarios.
+- **Not supported:** `dataSinks` on a `ScenarioList` binding (sinks target `List` or `Metric` only), and `addItem`/`editItem`/`deleteItem` on Scenarios.
 
 ```json
 {
   "bindings": [
-    { "name": "revMetric", "type": "Metric", "metric_id": "<uuid>" },
-    { "name": "monthList", "type": "List", "list_id": "<uuid>" },
+    { "name": "revMetric", "type": "Metric", "metricId": "<uuid>" },
+    { "name": "monthList", "type": "List", "listId": "<uuid>" },
     { "name": "scenarios", "type": "ScenarioList" }
   ],
-  "data_sources": [
+  "dataSources": [
     {
       "name": "revenueByScenario",
       "values": [{ "binding": "revMetric" }],
@@ -250,8 +251,8 @@ Three different identifier kinds show up in Frame JS. Mixing them up is the most
 
 | Concept | Identifier to use | Where it shows up |
 | --- | --- | --- |
-| Data source | `data_sources[i].name` | 1st arg of `subscribeToDataSource` |
-| Data sink | `data_sinks[i].name` | 1st arg of `addItem` / `editItem` / `deleteItem` / `editValue` |
+| Data source | `dataSources[i].name` | 1st arg of `subscribeToDataSource` |
+| Data sink | `dataSinks[i].name` | 1st arg of `addItem` / `editItem` / `deleteItem` / `editValue` |
 | List, Metric, ListProperty | Binding `name` (declared in `bindings`) | `values[i].binding` / `labels[i].binding` / `selectors[i].binding` inside a data source definition; `dynamicFilters[i].binding`; the JS object keys of the `values` map passed to `addItem`/`editItem` (one key per property being written); the JS object keys of the `coordinates` map passed to `editValue` (one key per Dimension); 1st arg of `subscribeToItems` (a List binding is read directly, no data source/sink needed) |
 | List Item (a.k.a. modality/row of a List) | Friendly Item name, as a plain string, used directly — no binding, no lookup | `item` (2nd arg of `editItem` / `deleteItem`); `dynamicFilters[i].selection` entries; the JS object values of the `coordinates` map passed to `editValue`; Item labels received back from `subscribeToItems`/`subscribeToDataSource` |
 
@@ -263,7 +264,7 @@ Methods: `subscribeToDataSource`, `subscribeToItems`, `addItem`, `editItem`, `de
 
 ### Data source subscription
 
-Use it to pull data from Pigment for your Frame. You can only pull data from data sources you previously defined into the `data_sources` field. Data source get pulled via `subscribeToDataSource` by passing their name.
+Use it to pull data from Pigment for your Frame. You can only pull data from data sources you previously defined into the `dataSources` field. Data source get pulled via `subscribeToDataSource` by passing their name.
 
 `subscribeToDataSource` returns synchronously (not a Promise) a handle with exactly `{ unsubscribe(), updateDynamicFilters(filters), updateScroll(scroll) }` — no other fields. Data itself never comes from that return value; it only arrives via the `onData`/`onError` callbacks passed in `options`.
 
@@ -309,7 +310,7 @@ Since no `dynamicFilters` were applied, January's value is `revMetric` summed ac
 #### Dynamic filters
 
 `dynamicFilters` items are `{ binding, selection }`:
-- `binding` must be a `List` binding, not a `ListProperty` one. In case the `selectors` declared a `ListProperty`, the `binding` used here must be the List being targeted by the property. In other words, the List that we reach from `list_id.list_property_technical_name`.
+- `binding` must be a `List` binding, not a `ListProperty` one. In case the `selectors` declared a `ListProperty`, the `binding` used here must be the List being targeted by the property. In other words, the List that we reach from `listId.listPropertyFriendlyName`.
 - `selection` is an array of Item labels of that List to keep. An empty `selection` keeps all the Items. **Exception:** for the `scenarios` binding an empty or missing selection returns the default Scenario only, see [Scenarios](#scenarios)
 
 Dynamic filters apply to `selectors` before aggregation. An unfiltered selector aggregates all its Items together, while a `selection` aggregates only those Items. A filter matching none of the data source's `selectors` is silently ignored.
@@ -353,7 +354,7 @@ The shape of the `d` object received on `onData` is:
 
 ### Writes
 
-`addItem`, `editItem`, `deleteItem`, and `editValue` all take a **data sink name** as their first argument — the `name` declared in `data_sinks` — never the underlying binding's name. The sink's `binding` resolves to the actual List or Metric being written to.
+`addItem`, `editItem`, `deleteItem`, and `editValue` all take a **data sink name** as their first argument — the `name` declared in `dataSinks` — never the underlying binding's name. The sink's `binding` resolves to the actual List or Metric being written to.
 
 #### Data shape
 
@@ -362,7 +363,7 @@ All four return a Promise. There is nothing to destructure from either outcome:
 - Success: the Promise resolves to an **empty object `{}`** — no created item, no id, no echoed values. The only way to observe the effect of a write is through a subsequent `onData` push on an active subscription covering that data, not through the resolved value.
 - Failure: the Promise rejects with a plain `Error` object, same shape as the `onError` callbacks described above — `.message` is a localized, human-readable string with no `.code`/`.kind` field to branch on.
 
-**`addItem` and `editItem`'s `values` map must be keyed by `ListProperty` *binding* names (declared in `bindings`), never by the property's friendly display name** (e.g. `'Country Name'`, `'Birth Date'`). Declare a `ListProperty` binding for every property you intend to write (e.g. `{ "name": "countryNameProp", "type": "ListProperty", "list_id": "<uuid>", "list_property_technical_name": "Country Name" }`), then use that binding's `name` as the key.
+**`addItem` and `editItem`'s `values` map must be keyed by `ListProperty` *binding* names (declared in `bindings`), never by the property's friendly display name** (e.g. `'Country Name'`, `'Birth Date'`). Declare a `ListProperty` binding for every property you intend to write (e.g. `{ "name": "countryNameProp", "type": "ListProperty", "listId": "<uuid>", "listPropertyFriendlyName": "Country Name" }`), then use that binding's `name` as the key.
 
 ```js
 // Add a new Item to a List (List bound by the 'countrySink' data sink)
@@ -434,11 +435,11 @@ In `root.__cleanup`: `unsubscribe()` all subs; `removeEventListener` all named g
 
 ## Legacy version
 
-> **Discouraged, scheduled for decommission.** Frames used to have to plug into a pre-built View (on a List, Metric, or Table) to read anything at all; that is no longer the case — `bindings` + `data_sources` read Metrics and Lists directly, without any View. `subscribeToVizualization` is the legacy path that still reads through a `View` binding, and it only survives in Frames that predate `data_sources`. Never use it in a new Frame. When you touch an existing Frame that still relies on it, offer the user to migrate it to the new `data_sources`-based manifest instead of only patching around it. The rest of this section only exists to understand such legacy code.
+> **Discouraged, scheduled for decommission.** Frames used to have to plug into a pre-built View (on a List, Metric, or Table) to read anything at all; that is no longer the case — `bindings` + `dataSources` read Metrics and Lists directly, without any View. `subscribeToVizualization` is the legacy path that still reads through a `View` binding, and it only survives in Frames that predate `dataSources`. Never use it in a new Frame. When you touch an existing Frame that still relies on it, offer the user to migrate it to the new `dataSources`-based manifest instead of only patching around it. The rest of this section only exists to understand such legacy code.
 
 - **Backing Views:** legacy Frames needed a backing View on a List, Metric or Table with the right layout. Data sources replace this step entirely.
-- **Bindings:** a `View` binding (`view_id`) per View, plus `List` bindings for `pageDefinitions`.
-- **Limits:** a Frame that predates `data_sources` shares 15 concurrent subscriptions between `subscribeToVizualization` and `subscribeToDataSource`; rows capped at 1,000 per window. New Frames get 10 for `subscribeToDataSource`, and the host rejects `subscribeToVizualization` with an error.
+- **Bindings:** a `View` binding (`viewId`) per View, plus `List` bindings for `pageDefinitions`.
+- **Limits:** a Frame that predates `dataSources` shares 15 concurrent subscriptions between `subscribeToVizualization` and `subscribeToDataSource`; rows capped at 1,000 per window. New Frames get 10 for `subscribeToDataSource`, and the host rejects `subscribeToVizualization` with an error.
 - **Return value:** like `subscribeToDataSource`, it returns synchronously a handle — here `{ unsubscribe(), updatePageDefinitions(defs), updateScroll(scroll) }`.
 
 ```js

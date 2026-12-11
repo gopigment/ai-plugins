@@ -167,6 +167,23 @@ Possible exception: if one of the dimension is very large and only used in one p
 
 This will also make for a clean dependency diagram of the app/workspace
 
+## Views features before metrics
+
+Pigment has native view features like `Calculated Items (CI)` and `Show Value As (SVA)` that exist to allow end users to set up last mile comparisons and ratios in an efficient manner. They also help limiting the number of blocks.
+
+Don't create a new metric for a variance, a ratio, an aggregation but first check: if it's possible with the view feature and if the result is not going to be used in any other calculations. If that's the case, don't create a metric. 
+
+- Variances and growth between items (Actual vs Budget, YoY), YTD, prior month → Calculated Items.
+- Percent of total, running total → Show Value As.
+- Totals, subtotals, and parent roll-ups (Country → Region) → View aggregation and grouping by a property.
+- "Pin a month or a version" KPIs → a View with that dimension on Pages and a default item, or a `Variable` page selector.
+- Ratios → one ratio metric at base grain, plus an Advanced Aggregator `Ratio` on a Table View for the totals (see `skill:aggregating-view-data`). Do not make one ratio metric per summary level or per display variant.
+
+A result becomes a metric only when:
+- a formula references it (Show Value As and Calculated Item results cannot be referenced by formulas, that is the boundary),
+- it holds input or imported data, or is shared with another Application (`PUSH`),
+- no View feature can produce it: a ratio that must total correctly, a cumulative balance, a lookup, or a platform feature that needs a metric (access rights, an export target).
+
 # Modeling To-dos
 
 Those are a set of rules to follow to avoid issues, follow them strictly
